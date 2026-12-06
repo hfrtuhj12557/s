@@ -5,54 +5,83 @@ if pg:FindFirstChild("UltimateUI") then pg.UltimateUI:Destroy() end
 local sg = Instance.new("ScreenGui", pg)
 sg.Name, sg.IgnoreGuiInset, sg.ResetOnSpawn = "UltimateUI", true, false
 
--- 主窗口
+-- 主窗口（高度缩小，去除多余空白）
 local f = Instance.new("Frame", sg)
-f.Size, f.Position, f.BackgroundColor3, f.Active, f.Draggable = UDim2.new(0,200,0,180), UDim2.new(0.5,-100,0.5,-90), Color3.fromRGB(25,25,30), true, true
+f.Size, f.Position, f.BackgroundColor3, f.Active, f.Draggable = UDim2.new(0,200,0,120), UDim2.new(0.5,-100,0.5,-60), Color3.fromRGB(25,25,30), true, true
 Instance.new("UICorner", f).CornerRadius = UDim.new(0,6)
 
+-- 关闭按钮 (X)
 local c = Instance.new("TextButton", f)
 c.Size, c.Position, c.BackgroundColor3, c.Text, c.TextColor3 = UDim2.new(0,24,0,24), UDim2.new(1,-28,0,4), Color3.fromRGB(200,50,50), "X", Color3.new(1,1,1)
 Instance.new("UICorner", c).CornerRadius = UDim.new(0,4)
 c.MouseButton1Click:Connect(function() sg:Destroy() end)
 
+-- 最小化按钮 (-)
+local m = Instance.new("TextButton", f)
+m.Size, m.Position, m.BackgroundColor3, m.Text, m.TextColor3 = UDim2.new(0,24,0,24), UDim2.new(1,-56,0,4), Color3.fromRGB(80,80,80), "-", Color3.new(1,1,1)
+Instance.new("UICorner", m).CornerRadius = UDim.new(0,4)
+
 -- 密码输入框
 local box = Instance.new("TextBox", f)
-box.Size, box.Position, box.BackgroundColor3, box.TextColor3, box.PlaceholderText, box.Text = UDim2.new(1,-20,0,30), UDim2.new(0,10,0,35), Color3.fromRGB(40,40,45), Color3.new(1,1,1), "在此输入密码...", ""
+box.Size, box.Position, box.BackgroundColor3, box.TextColor3, box.PlaceholderText, box.Text = UDim2.new(1,-20,0,28), UDim2.new(0,10,0,36), Color3.fromRGB(40,40,45), Color3.new(1,1,1), "在此输入密码...", ""
 Instance.new("UICorner", box).CornerRadius = UDim.new(0,4)
 box.Font = Enum.Font.GothamBold
 box.TextSize = 14
 
 -- 解锁按钮
 local unlockBtn = Instance.new("TextButton", f)
-unlockBtn.Size, unlockBtn.Position, unlockBtn.BackgroundColor3, unlockBtn.Text, unlockBtn.TextColor3, unlockBtn.Font = UDim2.new(1,-20,0,30), UDim2.new(0,10,0,75), Color3.fromRGB(0,150,255), "解锁脚本", Color3.new(1,1,1), Enum.Font.GothamBold
+unlockBtn.Size, unlockBtn.Position, unlockBtn.BackgroundColor3, unlockBtn.Text, unlockBtn.TextColor3, unlockBtn.Font = UDim2.new(1,-20,0,28), UDim2.new(0,10,0,72), Color3.fromRGB(0,150,255), "解锁脚本", Color3.new(1,1,1), Enum.Font.GothamBold
 Instance.new("UICorner", unlockBtn).CornerRadius = UDim.new(0,4)
 unlockBtn.TextSize = 14
 
--- 功能按钮们（默认隐藏，解锁后显示）
+-- 功能按钮们（默认隐藏）
 local function mkBtn(txt, y)
     local b = Instance.new("TextButton", f)
-    b.Size, b.Position, b.BackgroundColor3, b.Text, b.TextColor3, b.Font, b.TextSize, b.Visible = UDim2.new(1,-20,0,25), UDim2.new(0,10,0,y), Color3.fromRGB(40,40,45), txt, Color3.new(1,1,1), Enum.Font.GothamBold, 12, false
+    b.Size, b.Position, b.BackgroundColor3, b.Text, b.TextColor3, b.Font, b.TextSize, b.Visible = UDim2.new(1,-20,0,28), UDim2.new(0,10,0,y), Color3.fromRGB(40,40,45), txt, Color3.new(1,1,1), Enum.Font.GothamBold, 12, false
     Instance.new("UICorner", b).CornerRadius = UDim.new(0,4)
     return b
 end
 
-local t1, t2, t3 = mkBtn("开启 自动搜刮弩/镖", 110), mkBtn("开启 怪物/钥匙透视", 140), mkBtn("开启 无限放地雷", 170)
+local t1, t2, t3 = mkBtn("开启 自动搜刮弩/镖", 36), mkBtn("开启 怪物/钥匙透视", 70), mkBtn("开启 无限放地雷", 104)
 
 -- 🚀 解锁逻辑
 local isUnlocked = false
+local isMinimized = false
+
 unlockBtn.MouseButton1Click:Connect(function()
     if box.Text == "159357" then
         isUnlocked = true
         box.Visible = false
         unlockBtn.Visible = false
         t1.Visible = true; t2.Visible = true; t3.Visible = true
-        f.Size = UDim2.new(0,200,0,210)
+        -- 解锁后调整窗口高度（放得下3个按钮）
+        f.Size = UDim2.new(0,200,0,145)
     else
         box.Text = "密码错误！"
         box.TextColor3 = Color3.fromRGB(255,50,50)
         task.wait(1)
         box.Text = ""
         box.TextColor3 = Color3.new(1,1,1)
+    end
+end)
+
+-- 最小化逻辑
+m.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    if isMinimized then
+        box.Visible = false
+        unlockBtn.Visible = false
+        t1.Visible = false; t2.Visible = false; t3.Visible = false
+        f.Size = UDim2.new(0,200,0,32)
+    else
+        if isUnlocked then
+            t1.Visible = true; t2.Visible = true; t3.Visible = true
+            f.Size = UDim2.new(0,200,0,145)
+        else
+            box.Visible = true
+            unlockBtn.Visible = true
+            f.Size = UDim2.new(0,200,0,120)
+        end
     end
 end)
 
@@ -84,11 +113,11 @@ t3.MouseButton1Click:Connect(function()
 end)
 
 -- ============================================================
--- 核心主循环 (只有密码正确才会运行)
+-- 核心主循环
 -- ============================================================
 task.spawn(function()
     while sg.Parent do
-        if isUnlocked then
+        if isUnlocked and not isMinimized then
             local char = p.Character
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             local bp = p:FindFirstChild("Backpack")
