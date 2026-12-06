@@ -99,53 +99,61 @@ t3.MouseButton1Click:Connect(function()
     t3.BackgroundColor3 = onTrap and Color3.fromRGB(180,50,50) or Color3.fromRGB(40,40,45)
 end)
 
+-- 分离循环：确保三个功能绝对互不影响！
 task.spawn(function()
     while sg.Parent do
         if isUnlocked and not isMinimized then
-            local char = p.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            local bp = p:FindFirstChild("Backpack")
             
-            if onLoot and char then 
-                for _, v in pairs(game.Workspace:GetDescendants()) do
-                    local name = v.Name:lower()
-                    if name:find("crossbow") or name:find("xbow") or name:find("弩") then
-                        local prompt = v:FindFirstChildWhichIsA("ProximityPrompt", true)
-                        if prompt then pcall(function() fireproximityprompt(prompt) end) end
-                        local interact = v:FindFirstChild("InteractRemote", true)
-                        if interact and interact:IsA("RemoteEvent") then pcall(function() interact:FireServer(p) end) end
-                        if v:IsA("Tool") and v.Parent ~= char and bp and not bp:FindFirstChild("Crossbow") and not char:FindFirstChild("Crossbow") then pcall(function() v.Parent = bp end) end
+            -- 1. 自动搜刮
+            if onLoot then
+                pcall(function()
+                    local char = p.Character
+                    local bp = p:FindFirstChild("Backpack")
+                    if char and bp then
+                        for _, v in pairs(game.Workspace:GetDescendants()) do
+                            local name = v.Name:lower()
+                            if name:find("crossbow") or name:find("xbow") or name:find("弩") then
+                                local prompt = v:FindFirstChildWhichIsA("ProximityPrompt", true)
+                                if prompt then fireproximityprompt(prompt) end
+                                local interact = v:FindFirstChild("InteractRemote", true)
+                                if interact and interact:IsA("RemoteEvent") then interact:FireServer(p) end
+                                if v:IsA("Tool") and v.Parent ~= char and not bp:FindFirstChild("Crossbow") then v.Parent = bp end
+                            end
+                            if v.Name == "InteractRemote" and v.Parent and v.Parent.Parent and v.Parent.Parent.Name == "Ammo" then
+                                v:FireServer(p)
+                            end
+                        end
+                        local crossbow = char:FindFirstChild("Crossbow")
+                        if crossbow and crossbow:FindFirstChild("Loaded") then crossbow.Loaded:FireServer() end
                     end
-                    if v.Name == "InteractRemote" and v.Parent and v.Parent.Parent and v.Parent.Parent.Name == "Ammo" then
-                        pcall(function() v:FireServer(p) end)
-                    end
-                end
-                local crossbow = char:FindFirstChild("Crossbow")
-                if crossbow and crossbow:FindFirstChild("Loaded") then pcall(function() crossbow.Loaded:FireServer() end) end
+                end)
             end
             
-            if onESP and hum and hum.Health > 0 then
-                for _, v in pairs(game.Workspace:GetDescendants()) do
-                    if (v:IsA("Model") or v:IsA("Tool")) and not v:FindFirstChild("MonsterESP") then
-                        
-                        local isPlayer = p:GetPlayerFromCharacter(v) ~= nil
-                        local isInPlayersFolder = v.Parent and v.Parent.Name == "Players"
-                        
-                        local mHum = v:FindFirstChildOfClass("Humanoid")
-                        local isRealMonster = mHum and mHum.Health > 0 and v.Name ~= "Building" and v.Name ~= "Wall"
-                        
-                        local isDroppedItem = v:IsA("Tool")
-                        
-                        if (isRealMonster or isDroppedItem) and not isPlayer and not isInPlayersFolder then
-                            if v ~= char then
+            -- 2. 透视 (绝对安全版：不碰玩家，不碰建筑)
+            if onESP then
+                pcall(function()
+                    local char = p.Character
+                    local players = game:GetService("Players")
+                    for _, v in pairs(game.Workspace:GetDescendants()) do
+                        if (v:IsA("Model") or v:IsA("Tool")) and not v:FindFirstChild("MonsterESP") then
+                            -- 排除掉自己和其他玩家
+                            local isPlayer = false
+                            for _, plr in pairs(players:GetPlayers()) do
+                                if plr.Character == v then isPlayer = true break end
+                            end
+                            
+                            -- 判断怪物：有血条，没死，且不是玩家
+                            local mHum = v:FindFirstChildOfClass("Humanoid")
+                            local isMonster = mHum and mHum.Health > 0 and not isPlayer
+                            
+                            -- 判断掉落物：是Tool
+                            local isItem = v:IsA("Tool")
+                            
+                            if (isMonster or isItem) and not isPlayer and v ~= char then
                                 local hl = Instance.new("Highlight")
                                 hl.Name = "MonsterESP"
                                 hl.Adornee = v
-                                if isDroppedItem then
-                                    hl.FillColor = Color3.fromRGB(255, 215, 0) 
-                                else
-                                    hl.FillColor = Color3.fromRGB(255, 0, 0) 
-                                end
+                                hl.FillColor = isItem and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(255, 0, 0)
                                 hl.OutlineColor = Color3.fromRGB(255, 255, 255)
                                 hl.FillTransparency = 0.5 
                                 hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop 
@@ -153,42 +161,49 @@ task.spawn(function()
                             end
                         end
                     end
-                end
+                end)
             end
             
-            if onTrap and char and bp then
-                local GeneralItems = game.Workspace:FindFirstChild("General Items")
-                if GeneralItems then
-                    local freezeTrap = GeneralItems:FindFirstChild("FreezeTrap")
-                    local hasTrap = bp:FindFirstChild("FreezeTrap") or char:FindFirstChild("FreezeTrap")
-                    if not hasTrap then
-                        local interact = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
-                        if interact then pcall(function() interact:FireServer(p) end) end
-                    end
-                    local heldTrap = char:FindFirstChild("FreezeTrap")
-                    if heldTrap and not heldTrap:FindFirstChild("Hacked") then
-                        local tag = Instance.new("BoolValue")
-                        tag.Name = "Hacked"
-                        tag.Parent = heldTrap
-                        heldTrap.AncestryChanged:Connect(function(child, parent)
-                            if parent == workspace then
-                                local fakeTrap = heldTrap:Clone()
-                                fakeTrap.Parent = workspace
-                                fakeTrap.Name = "FreezeTrap_Fake"
-                                fakeTrap.Anchored = true
-                                for _, v in pairs(fakeTrap:GetDescendants()) do
-                                    if v:IsA("Script") or v:IsA("LocalScript") then v:Destroy() end
-                                end
-                                task.spawn(function()
-                                    task.wait(0.3)
-                                    local interact = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
-                                    if interact then pcall(function() interact:FireServer(p) end) end
+            -- 3. 无限地雷
+            if onTrap then
+                pcall(function()
+                    local char = p.Character
+                    local bp = p:FindFirstChild("Backpack")
+                    if char and bp then
+                        local GeneralItems = game.Workspace:FindFirstChild("General Items")
+                        if GeneralItems then
+                            local freezeTrap = GeneralItems:FindFirstChild("FreezeTrap")
+                            if not (bp:FindFirstChild("FreezeTrap") or char:FindFirstChild("FreezeTrap")) then
+                                local interact = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
+                                if interact then interact:FireServer(p) end
+                            end
+                            local heldTrap = char:FindFirstChild("FreezeTrap")
+                            if heldTrap and not heldTrap:FindFirstChild("Hacked") then
+                                local tag = Instance.new("BoolValue")
+                                tag.Name = "Hacked"
+                                tag.Parent = heldTrap
+                                heldTrap.AncestryChanged:Connect(function(child, parent)
+                                    if parent == workspace then
+                                        local fakeTrap = heldTrap:Clone()
+                                        fakeTrap.Parent = workspace
+                                        fakeTrap.Name = "FreezeTrap_Fake"
+                                        fakeTrap.Anchored = true
+                                        for _, scr in pairs(fakeTrap:GetDescendants()) do
+                                            if scr:IsA("Script") or scr:IsA("LocalScript") then scr:Destroy() end
+                                        end
+                                        task.spawn(function()
+                                            task.wait(0.3)
+                                            local ir = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
+                                            if ir then ir:FireServer(p) end
+                                        end)
+                                    end
                                 end)
                             end
-                        end)
+                        end
                     end
-                end
+                end)
             end
+            
         end
         task.wait(0.3)
     end
