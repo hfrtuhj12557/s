@@ -79,7 +79,7 @@ task.spawn(function()
                     if prompt then pcall(function() fireproximityprompt(prompt) end) end
                     local interact = v:FindFirstChild("InteractRemote", true)
                     if interact and interact:IsA("RemoteEvent") then pcall(function() interact:FireServer(p) end) end
-                    if v:IsA("Tool") and v.Parent ~= char and bp then pcall(function() v.Parent = bp end) end
+                    if v:IsA("Tool") and v.Parent ~= char and bp and not bp:FindFirstChild("Crossbow") and not char:FindFirstChild("Crossbow") then pcall(function() v.Parent = bp end) end
                 end
                 if v.Name == "InteractRemote" and v.Parent and v.Parent.Parent and v.Parent.Parent.Name == "Ammo" then
                     pcall(function() v:FireServer(p) end)
