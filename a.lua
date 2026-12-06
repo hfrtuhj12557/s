@@ -5,7 +5,6 @@ if pg:FindFirstChild("UltimateUI") then pg.UltimateUI:Destroy() end
 local sg = Instance.new("ScreenGui", pg)
 sg.Name, sg.IgnoreGuiInset, sg.ResetOnSpawn = "UltimateUI", true, false
 
--- 主窗口 (刚好 250 高度，放下 5 个按钮)
 local f = Instance.new("Frame", sg)
 f.Size, f.Position, f.BackgroundColor3, f.Active, f.Draggable = UDim2.new(0,200,0,250), UDim2.new(0.5,-100,0.5,-125), Color3.fromRGB(25,25,30), true, true
 Instance.new("UICorner", f).CornerRadius = UDim.new(0,6)
@@ -27,7 +26,6 @@ local function mkBtn(txt, y, height, textSize, color)
     return b
 end
 
--- 5 个核心功能按钮
 local t1 = mkBtn("开启 自动搜刮弩/飞镖", 35, 28, 12)
 local t2 = mkBtn("开启 老奶奶透视", 67, 28, 12)
 local t3 = mkBtn("开启 自动获得冰冻陷阱", 99, 28, 12)
@@ -65,24 +63,22 @@ t4.MouseButton1Click:Connect(function()
     t4.BackgroundColor3 = onAntiFall and Color3.fromRGB(180,50,50) or Color3.fromRGB(40,40,45)
 end)
 
--- 🚀 核心：把你抓包的所有实体道具和碎片全部放进去
+-- 🚀 核心：你抓包的所有实体道具和碎片（新增了扳手和锤子）
 local itemPaths = {
-    "Preset5.Chain cutter", "Preset5.Battery", "Preset5.Locks.KeyCard Door.Tool.Screwdriver",
-    "Preset5.Locks.KeyPart.KeyDrop", "Preset5.Car key", "Preset5.Locks.KeyCard Door.Plank3",
-    "Preset5.Padlock code", "Preset5.Cogwheel (Red)", "Preset5.Special key",
-    "Preset5.Master key", "Preset5.Gasoline can", "Preset5.Locks.KeyCard Door.UnlockWPK",
-    "Preset5.Remote control", "Preset5.Weapon key", "Preset5.Locks.KeyCard Door.Spiderkey",
-    "Preset5.Bird seed", "General Items.Pepper spray", "Preset5.Car battery", 
-    "Preset5.Winch handle", "Preset5.Book", "Preset1.Wheel crank", 
-    "Preset1.Locks.KeyPart.Teddy", "Preset1.Wooden stick", "Preset1.Rusty padlock key", "Preset1.Engine part"
+    "Chain cutter", "Battery", "Screwdriver", "KeyDrop", "Car key", "Plank3", 
+    "Padlock code", "Cogwheel", "Special key", "Master key", "Gasoline can", 
+    "UnlockWPK", "Remote control", "Weapon key", "Spiderkey", "Bird seed", 
+    "Pepper spray", "Car battery", "Winch handle", "Book", "Wheel crank", 
+    "Teddy", "Wooden stick", "Rusty padlock key", "Engine part", "Playhouse key", 
+    "Cutting pliers", "Wrench", "Hammer" -- 新加的扳手和锤子
 }
 
--- 把画作碎片 1-6 和散弹枪零件 1-3 补回来
+-- 把画作碎片 1-6 和散弹枪零件 1-3 放进去
 for i = 1, 6 do
-    table.insert(itemPaths, "PaintingPreset2.A piece of a painting ("..i..")")
+    table.insert(itemPaths, "A piece of a painting ("..i..")")
 end
 for i = 1, 3 do
-    table.insert(itemPaths, "Preset5.A part of a shotgun ("..i..")")
+    table.insert(itemPaths, "A part of a shotgun ("..i..")")
 end
 
 t5.MouseButton1Click:Connect(function()
@@ -92,16 +88,16 @@ t5.MouseButton1Click:Connect(function()
     local count = 0
     
     if char and bp then
-        for _, path in pairs(itemPaths) do
-            local itemName = path:match("([^%.]+)$") -- 提取物品名字
-            for _, v in pairs(game.Workspace:GetDescendants()) do
-                if v.Name == "InteractRemote" and v:IsA("RemoteEvent") then
-                    -- 只要交互点的名字对上了，直接发包
-                    if v.Parent.Name == itemName then
+        for _, v in pairs(game.Workspace:GetDescendants()) do
+            if v.Name == "InteractRemote" and v:IsA("RemoteEvent") then
+                local parentName = v.Parent.Name
+                for _, targetName in pairs(itemPaths) do
+                    if parentName:find(targetName) then
                         pcall(function()
                             v:FireServer(p)
                             count = count + 1
                         end)
+                        break
                     end
                 end
             end
@@ -127,7 +123,6 @@ task.spawn(function()
         local bp = p:FindFirstChild("Backpack")
         
         if char and hum and hum.Health > 0 and bp then
-            -- 1. 搜刮
             if onLoot then 
                 local hasWeapon = char:FindFirstChild("Crossbow") or bp:FindFirstChild("Crossbow")
                 if not hasWeapon then
@@ -155,7 +150,6 @@ task.spawn(function()
                 end
             end
             
-            -- 2. 透视
             if onESP then
                 for _, v in pairs(game.Workspace:GetDescendants()) do
                     local name = v.Name:lower()
@@ -177,7 +171,6 @@ task.spawn(function()
                 end
             end
             
-            -- 3. 自动获得冰冻陷阱
             if onGetTrap then
                 if not (bp:FindFirstChild("FreezeTrap") or char:FindFirstChild("FreezeTrap")) then
                     local GeneralItems = game.Workspace:FindFirstChild("General Items")
@@ -187,7 +180,6 @@ task.spawn(function()
                 end
             end
             
-            -- 4. 免疫摔落
             if onAntiFall then
                 local root = char:FindFirstChild("HumanoidRootPart")
                 if root and hum:GetState() == Enum.HumanoidStateType.Freefall then
