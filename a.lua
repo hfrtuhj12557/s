@@ -63,14 +63,15 @@ t4.MouseButton1Click:Connect(function()
     t4.BackgroundColor3 = onAntiFall and Color3.fromRGB(180,50,50) or Color3.fromRGB(40,40,45)
 end)
 
--- 🚀 核心：你抓包的所有实体道具和碎片（新增了扳手和锤子）
+-- 🚀 核心：你抓包的所有实体道具和碎片（已加入普通挂锁钥匙）
 local itemPaths = {
     "Chain cutter", "Battery", "Screwdriver", "KeyDrop", "Car key", "Plank3", 
     "Padlock code", "Cogwheel", "Special key", "Master key", "Gasoline can", 
     "UnlockWPK", "Remote control", "Weapon key", "Spiderkey", "Bird seed", 
     "Pepper spray", "Car battery", "Winch handle", "Book", "Wheel crank", 
     "Teddy", "Wooden stick", "Rusty padlock key", "Engine part", "Playhouse key", 
-    "Cutting pliers", "Wrench", "Hammer" -- 新加的扳手和锤子
+    "Cutting pliers", "Wrench", "Hammer", 
+    "Padlock key" -- 👈 新增的普通挂锁钥匙
 }
 
 -- 把画作碎片 1-6 和散弹枪零件 1-3 放进去
