@@ -92,7 +92,7 @@ task.spawn(function()
         if onESP and hum and hum.Health > 0 then
             for _, v in pairs(game.Workspace:GetDescendants()) do
                 local name = v.Name:lower()
-                if name:find("granny") or name:find("grandma") or name:find("奶奶") or name:find("spider") or name:find("蜘蛛") then
+                if name:find("granny") or name:find("grandma") or name:find("奶奶") or name:find("spider") or name:find("蜘蛛") or name:find("monster") or name:find("npc") then
                     if v:IsA("Model") and not v:FindFirstChild("MonsterESP") then
                         local mHum = v:FindFirstChildOfClass("Humanoid")
                         if not mHum or mHum.Health > 0 then
