@@ -32,7 +32,6 @@ t3.Size, t3.Position, t3.BackgroundColor3, t3.Text, t3.TextColor3, t3.Font = UDi
 t3.TextSize = 12
 Instance.new("UICorner", t3).CornerRadius = UDim.new(0,4)
 
--- 🚀 新增：一键获取大门道具
 local t4 = Instance.new("TextButton", f)
 t4.Size, t4.Position, t4.BackgroundColor3, t4.Text, t4.TextColor3, t4.Font = UDim2.new(1,-20,0,28), UDim2.new(0,10,0,120), Color3.fromRGB(0,100,200), "一键获取开门道具", Color3.new(1,1,1), Enum.Font.GothamBold
 t4.TextSize = 12
@@ -65,7 +64,6 @@ t3.MouseButton1Click:Connect(function()
     t3.BackgroundColor3 = onTrap and Color3.fromRGB(180,50,50) or Color3.fromRGB(40,40,45)
 end)
 
--- 🚀 一键开门道具点击事件
 t4.MouseButton1Click:Connect(function()
     local char = p.Character
     local bp = p:FindFirstChild("Backpack")
@@ -79,11 +77,9 @@ t4.MouseButton1Click:Connect(function()
                 local name = v.Name:lower()
                 for _, targetName in ipairs(items) do
                     if name:find(targetName) then
-                        -- 如果是实体工具，强行塞进背包
                         if v:IsA("Tool") then
                             pcall(function() v.Parent = bp; foundCount = foundCount + 1 end)
                         else
-                            -- 如果是柜子里的，尝试触发交互
                             local prompt = v:FindFirstChildWhichIsA("ProximityPrompt", true)
                             if prompt then pcall(function() fireproximityprompt(prompt) end) end
                             local interact = v:FindFirstChild("InteractRemote", true)
@@ -112,7 +108,6 @@ task.spawn(function()
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         local bp = p:FindFirstChild("Backpack")
         
-        -- 1. 自动搜刮
         if onLoot and char then 
             for _, v in pairs(game.Workspace:GetDescendants()) do
                 local name = v.Name:lower()
@@ -131,7 +126,6 @@ task.spawn(function()
             if crossbow and crossbow:FindFirstChild("Loaded") then pcall(function() crossbow.Loaded:FireServer() end) end
         end
         
-        -- 2. 透视
         if onESP and hum and hum.Health > 0 then
             for _, v in pairs(game.Workspace:GetDescendants()) do
                 local name = v.Name:lower()
@@ -157,7 +151,6 @@ task.spawn(function()
             end
         end
         
-        -- 3. 地雷
         if onTrap and char and bp then
             local GeneralItems = game.Workspace:FindFirstChild("General Items")
             if GeneralItems then
