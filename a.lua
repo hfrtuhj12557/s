@@ -65,32 +65,84 @@ m.MouseButton1Click:Connect(function()
     f.Size = t1.Visible and UDim2.new(0,200,0,140) or UDim2.new(0,200,0,32) 
 end)
 
--- ==========================================
--- 🚀 核心主循环 (彻底解决冲突)
--- ==========================================
 task.spawn(function()
     while sg.Parent do
         local char = p.Character
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         local bp = p:FindFirstChild("Backpack")
         
-        -- 【第一优先级】 1. 搜刮弩弓/飞镖 (修复了判定)
         if onLoot and char then 
             for _, v in pairs(game.Workspace:GetDescendants()) do
                 local name = v.Name:lower()
-                -- 搜刮弩弓
                 if name:find("crossbow") or name:find("xbow") or name:find("弩") then
-                    -- A: 如果有 ProximityPrompt 交互 (柜子里的)
                     local prompt = v:FindFirstChildWhichIsA("ProximityPrompt", true)
                     if prompt then pcall(function() fireproximityprompt(prompt) end) end
-                    
-                    -- B: 如果有 InteractRemote 交互 (直接发包)
                     local interact = v:FindFirstChild("InteractRemote", true)
-                    if interact and interact:IsA("RemoteEvent") then 
-                        pcall(function() interact:FireServer(p) end) 
+                    if interact and interact:IsA("RemoteEvent") then pcall(function() interact:FireServer(p) end) end
+                    if v:IsA("Tool") and v.Parent ~= char and bp then pcall(function() v.Parent = bp end) end
+                end
+                if v.Name == "InteractRemote" and v.Parent and v.Parent.Parent and v.Parent.Parent.Name == "Ammo" then
+                    pcall(function() v:FireServer(p) end)
+                end
+            end
+            local crossbow = char:FindFirstChild("Crossbow")
+            if crossbow and crossbow:FindFirstChild("Loaded") then pcall(function() crossbow.Loaded:FireServer() end) end
+        end
+        
+        if onESP and hum and hum.Health > 0 then
+            for _, v in pairs(game.Workspace:GetDescendants()) do
+                local name = v.Name:lower()
+                if name:find("granny") or name:find("grandma") or name:find("奶奶") or name:find("spider") or name:find("蜘蛛") then
+                    if v:IsA("Model") and not v:FindFirstChild("MonsterESP") then
+                        local mHum = v:FindFirstChildOfClass("Humanoid")
+                        if not mHum or mHum.Health > 0 then
+                            local hl = Instance.new("Highlight")
+                            hl.Name = "MonsterESP"
+                            hl.Adornee = v
+                            hl.FillColor = Color3.fromRGB(255, 0, 0) 
+                            hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                            hl.FillTransparency = 0.5 
+                            hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop 
+                            hl.Parent = v
+                        end
                     end
-                    
-                    -- C: 如果它本身就是掉在地上的实体 Tool
-                    if v:IsA("Tool") and v.Parent ~= char and bp then 
-                        pcall(function() v.Parent = bp end) 
-                    e
+                end
+            end
+        end
+        
+        if onTrap and char and bp then
+            local GeneralItems = game.Workspace:FindFirstChild("General Items")
+            if GeneralItems then
+                local freezeTrap = GeneralItems:FindFirstChild("FreezeTrap")
+                local hasTrap = bp:FindFirstChild("FreezeTrap") or char:FindFirstChild("FreezeTrap")
+                if not hasTrap then
+                    local interact = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
+                    if interact then pcall(function() interact:FireServer(p) end) end
+                end
+                local heldTrap = char:FindFirstChild("FreezeTrap")
+                if heldTrap and not heldTrap:FindFirstChild("Hacked") then
+                    local tag = Instance.new("BoolValue")
+                    tag.Name = "Hacked"
+                    tag.Parent = heldTrap
+                    heldTrap.AncestryChanged:Connect(function(child, parent)
+                        if parent == workspace then
+                            local fakeTrap = heldTrap:Clone()
+                            fakeTrap.Parent = workspace
+                            fakeTrap.Name = "FreezeTrap_Fake"
+                            fakeTrap.Anchored = true
+                            for _, v in pairs(fakeTrap:GetDescendants()) do
+                                if v:IsA("Script") or v:IsA("LocalScript") then v:Destroy() end
+                            end
+                            task.spawn(function()
+                                task.wait(0.3)
+                                local interact = freezeTrap and freezeTrap:FindFirstChild("InteractRemote", true)
+                                if interact then pcall(function() interact:FireServer(p) end) end
+                            end)
+                        end
+                    end)
+                end
+            end
+        end
+        task.wait(0.3)
+    end
+end)
